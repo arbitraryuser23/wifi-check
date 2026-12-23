@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Wifi Check</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.png"><link rel="apple-touch-icon" href="icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Wifi Check">
+<meta name="theme-color" content="#f3f5f4" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#111514" media="(prefers-color-scheme: dark)">
+<style>
+:root{color-scheme:light dark;--bg:#f3f5f4;--card:#fff;--ink:#17201d;--soft:#56625e;--line:#dbe1de;--s1:#257de0;--s2:#f47230;
+--good:#0a7a1b;--good-bg:#dff3e2;--warn:#7d5200;--warn-bg:#fdeec6;--bad:#b52426;--bad-bg:#fbdcdb;--wait-bg:#e6eae8}
+@media(prefers-color-scheme:dark){:root{--bg:#111514;--card:#191e1c;--ink:#edf1ef;--soft:#a0aba7;--line:#303836;--s1:#338ced;--s2:#e76624;
+--good:#5fd672;--good-bg:#143420;--warn:#fbc34a;--warn-bg:#3b2d0c;--bad:#ff8f8c;--bad-bg:#451b1c;--wait-bg:#252c2a}}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,Roboto,sans-serif}
+main{max-width:1080px;margin:auto;padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(40px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+header{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:16px}
+header b{margin-right:auto;font-size:17px}
+h1{font-size:clamp(28px,5.5vw,48px);line-height:1.1;margin:0 0 8px;letter-spacing:-.02em;text-wrap:balance}
+h2{font-size:18px;margin:0 0 12px}p{margin:0}
+button{font:inherit;font-size:15px;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;min-height:44px;padding:8px 14px;cursor:pointer}
+button:hover{border-color:var(--soft)}button:disabled{opacity:.6;cursor:default}
+:focus-visible{outline:3px solid var(--s1);outline-offset:2px}
+button[aria-pressed=true]::before{content:"✓ "}
+#hero{border-radius:16px;padding:clamp(20px,4vw,40px);background:var(--wait-bg)}
+#hero.l0{background:var(--good-bg)}#hero.l1{background:var(--warn-bg)}#hero.l2{background:var(--bad-bg)}
+#action{font-size:18px;max-width:60ch}
+#path{display:flex;align-items:center;margin-top:32px;gap:10px}
+.node{font-weight:600;font-size:15px;text-align:center}
+.link{flex:1;text-align:center;font-size:14px;min-width:0;color:var(--soft)}
+.link i{display:block;height:4px;border-radius:2px;background:currentColor;margin:4px 0}
+.link.l0{color:var(--good)}.link.l1{color:var(--warn)}.link.l2{color:var(--bad)}
+.link.l1 i{background:repeating-linear-gradient(90deg,currentColor 0 14px,transparent 14px 20px)}
+.link.l2 i{background:repeating-linear-gradient(90deg,currentColor 0 5px,transparent 5px 14px)}
+#nums{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:16px;margin:24px 0}
+#nums div{border-top:2px solid var(--line);padding-top:8px}
+#nums div>span,.soft{color:var(--soft);font-size:14px}#nums strong{display:block;font-size:26px;line-height:1.25;font-variant-numeric:tabular-nums}
+#nums p{font-size:14px;color:var(--soft);line-height:1.4}
+#uses{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px 16px}#uses b{display:block}
+#words details{border-top:1px solid var(--line)}#words summary{color:var(--ink);font-size:16px;font-weight:600}#words p{color:var(--soft);padding:0 0 12px 18px;max-width:70ch}
+#nums small{font-size:15px;font-weight:500;color:var(--soft)}
+.card{background:var(--card);border-radius:12px;padding:20px;margin-bottom:16px;min-width:0}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:0 16px;align-items:start}
+.legend{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:14px;color:var(--soft)}
+.legend i{display:inline-block;width:18px;height:3px;border-radius:2px;vertical-align:middle;margin-right:6px}
+#plot{position:relative;margin-top:8px;touch-action:pan-y}#plot svg{display:block;width:100%;height:220px}
+#plot text{fill:var(--soft);font-size:12px}
+#tip{position:absolute;top:4px;pointer-events:none;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:13px;white-space:nowrap}
+#tip b{font-variant-numeric:tabular-nums}
+table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}td,th{text-align:left;padding:5px 8px 5px 0;border-bottom:1px solid var(--line);font-weight:400}th{color:var(--soft)}
+summary{cursor:pointer;padding:10px 0;font-size:14px;color:var(--soft)}
+.scroll{max-height:260px;overflow:auto}
+ul,ol{margin:0;padding:0;list-style:none}li{padding:10px 0;border-top:1px solid var(--line)}li:first-child{border:0;padding-top:0}
+li b{display:block}li p{color:var(--soft);font-size:15px}
+.tag{font-size:13px;font-weight:650;margin-right:6px}.t-ok{color:var(--good)}.t-warn{color:var(--warn)}.t-bad{color:var(--bad)}.t-info{color:var(--soft)}
+#meter{height:10px;border-radius:5px;background:var(--line);overflow:hidden;margin:6px 0 14px}#meter i{display:block;height:100%;background:var(--s1);transition:width .3s}
+.url{font-size:20px;font-weight:650;overflow-wrap:anywhere;user-select:all}
+#test strong{font-size:24px}
+@media(max-width:480px){#path{gap:6px}.node{font-size:13px}.link{font-size:12px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<header><b>Wifi Check</b>
+<button id="alerts" aria-pressed="false">Alerts</button><button id="float" hidden>Floating window</button></header>
+
+<section id="hero"><div role="status"><h1 id="title">Checking your connection</h1><p id="action">First result in a few seconds.</p></div>
+<div id="path" aria-label="Where the problem is">
+<div class="node" id="me">This Mac</div><div class="link" id="l1"><span></span><i></i><span></span></div>
+<div class="node" id="router">Router</div><div class="link" id="l2"><span></span><i></i><span></span></div><div class="node">Internet</div></div></section>
+
+<div id="nums"></div>
+
+<section class="card"><h2>What it's good for right now</h2><div id="uses"></div></section>
+
+<section class="card"><h2>Delay, last 5 minutes</h2>
+<div class="legend"><span><i style="background:var(--s1)"></i>Internet</span><span id="lgR"><i style="background:var(--s2)"></i><span id="lgRt">Router (Wi‑Fi only)</span></span><span><i style="background:var(--bad);width:3px;height:12px"></i>No reply</span></div>
+<div id="plot"><svg role="img" aria-label="Line chart of delay in milliseconds. The table below has the same numbers."></svg><div id="tip" hidden></div></div>
+<details id="tbl"><summary>Show as a table</summary><div class="scroll"><table></table></div></details></section>
+
+<div class="cols">
+<div><section class="card"><h2>What to do</h2><ul id="tips"></ul></section>
+<section class="card" id="test"><h2>Speed test</h2><p id="result" class="soft"></p><p style="margin:12px 0"><button id="run">Run speed test</button></p><p class="soft" id="testNote"></p></section>
+<section class="card"><h2>What happened</h2><ul id="events"></ul></section></div>
+<div><section class="card" id="wifiCard"><h2>Wi‑Fi details</h2><div id="wifi"></div></section>
+<section class="card"><h2>Security</h2><ul id="security"></ul></section>
+<section class="card" id="phoneCard" hidden><h2>Use it on a phone or tablet</h2><p id="phoneText"></p><p style="margin-top:12px"><button id="phone"></button></p></section></div>
+</div>
+<section class="card" id="words"><h2>What the words mean</h2>
+<details><summary>Delay (also called ping or latency)</summary><p>How long a message takes to go out and come back. 1,000 ms is one second. On a call, high delay makes people talk over each other. In a game, it's the gap between pressing a button and it counting. Lower is better: under 50 ms feels instant, over 150 ms feels slow.</p></details>
+<details><summary>Jitter</summary><p>How much the delay jumps around. Think of a bus: delay is how long the trip takes, jitter is how unpredictable it is. A steady 60 ms is better than one that keeps leaping between 10 and 150. High jitter causes robotic voices, and players teleporting in games. Under 30 ms is good.</p></details>
+<details><summary>Lost packets, or failed checks</summary><p>Everything online travels in small pieces called packets. Some never arrive. On a call you hear gaps; in a game, shots don't register. It should be 0%. A steady 2% or more is noticeable. This page checks once a second and shows the last 20 checks, so one miss reads as 5%.</p></details>
+<details><summary>Lag spike</summary><p>A sudden tall jump in the chart that goes away again. Browsing, streaming and calls usually hide short ones. Fast games don't.</p></details>
+<details><summary>Mbps, download and upload</summary><p>How much data can move each second. Download is what you receive, upload is what you send. A video call needs about 4 Mbps each way. Most games need under 1 Mbps, so faster internet won't fix lag; low delay will. “Downloading now” is what this Mac is using at this moment, not your maximum. The speed test shows the maximum.</p></details>
+<details><summary>Wi‑Fi, router and internet in the top picture</summary><p>Your data hops from your device to the router by Wi‑Fi, then from the router to the internet through your provider. The broken line is the part at fault. If it's the Wi‑Fi hop, moving helps. If it's the internet hop, it doesn't.</p></details>
+<details><summary>Signal and dBm</summary><p>How well you hear the router. The numbers are negative, and closer to zero is stronger: −50 is excellent, −65 is good, −75 is weak.</p></details>
+<details><summary>2.4 GHz, 5 GHz, channel and width</summary><p>The radio lane your Wi‑Fi uses. 5 GHz is faster but fades through walls. 2.4 GHz reaches further but is slow and crowded. The channel is the exact lane, and a wider one carries more but picks up more interference.</p></details>
+<details><summary>Link speed and radio noise</summary><p>Link speed is the fastest your device and router could talk right now, not your internet speed. Radio noise is background hiss: −95 is quiet, −80 is noisy.</p></details>
+<details><summary>Encryption (WPA2, WPA3)</summary><p>The lock on your Wi‑Fi. WPA3 is the strongest, WPA2 is fine. “Open” or “WEP” means people nearby could snoop.</p></details>
+<details><summary>Website name lookup (DNS)</summary><p>The internet's phone book, turning a name like google.com into an address. If it fails, nothing opens even though you're connected.</p></details>
+<details><summary>VPN</summary><p>Sends your traffic through another company's server. More private on public Wi‑Fi, but it usually adds delay, so turn it off for games.</p></details></section>
+</main>
+<script>
+const $=id=>document.getElementById(id), MAC=['localhost','127.0.0.1'].includes(location.hostname), LAN=!MAC&&location.protocol==='http:';
+const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e};
+const clock=t=>new Date(t*1000).toLocaleTimeString([],{hour:'numeric',minute:'2-digit',second:'2-digit'});
+const APPLE=/iPhone|iPad|iPod/.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1); // iPads call themselves Macs
+const DEVICE=/iPhone/.test(navigator.userAgent)?'iPhone':APPLE?'iPad':/Android/.test(navigator.userAgent)?'Phone':'This device';
+let last=null;
+
+/* ---------- Phones, tablets and other computers: measure from the browser itself ---------- */
+const B={samples:[],events:[],alerts:false,testing:false,test:null,seen:false,cur:[0,'ok'],pend:null,since:0,alerted:false};
+async function probe(url,ms=2000){const t=performance.now();
+  try{await fetch(url+(url.includes('?')?'&':'?')+'n='+Math.random(),{mode:LAN&&url==='/ping'?'same-origin':'no-cors',cache:'no-store',signal:AbortSignal.timeout(ms)});return Math.round(performance.now()-t)}catch{return null}}
+// What each use can put up with: delay in ms (shaky, bad), how late a reply can be before it counts as missed, % missed (shaky, bad).
+const CALL={ms:[150,300],late:150,missed:[10,20]}; // also decides the headline, same as server.py
+const USES=[['Browsing and messages',{ms:[400,1000],late:1000,missed:[20,50]}],['Streaming video',{ms:[400,1000],late:1000,missed:[15,40]}],['Video and voice calls',CALL],['Online games',{ms:[80,150],late:60,missed:[10,30]}]];
+function stats(a,late=150){const g=a.filter(x=>x!=null),s=[...g].sort((x,y)=>x-y);let j=0;for(let k=1;k<g.length;k++)j+=Math.abs(g[k]-g[k-1]);
+  const ms=s.length?s[s.length>>1]:null;
+  return{ms,late:g.length?Math.round(100*g.filter(x=>x>ms+late).length/a.length):0,jitter:g.length>7?Math.round(j/(g.length-1)):null,loss:a.length?Math.round(100*(a.length-g.length)/a.length):null}}
+const health=(s,l=CALL)=>s.loss==null?0:[0,1].filter(k=>s.loss+s.late>=l.missed[k]||s.ms>l.ms[k]).length;
+function assess(w){
+  const net=stats(w.map(x=>x.i)),router=B.seen?stats(w.map(x=>x.r)):stats([]),n4=w.slice(-4),off=n4.length>3&&n4.every(x=>x.i==null),rOff=n4.every(x=>x.r==null);
+  const level=off?2:health(net),rh=B.seen?(rOff?2:health(router)):0,word=level>1?'bad':'shaky';
+  const say=(level,cause,title,action)=>({level,cause,title,action,net,router,net_level:off?2:health(net),router_level:rh});
+  if(w.length<4)return say(0,'start','Checking your connection','First result in a few seconds.');
+  if(off&&(!B.seen||rOff))return say(2,'offline','Your connection has dropped','Move closer to the router, or switch to mobile data now.');
+  if(off)return say(2,'isp','Wi‑Fi is fine, the internet is down',"Moving won't help. Switch to mobile data.");
+  if(level&&rh)return say(level,'wifi','Your Wi‑Fi is '+word,'Move closer to the router, or switch to mobile data.');
+  if(level&&B.seen)return say(level,'isp','Wi‑Fi is fine, the internet is '+word,"Moving won't help. Pause anything heavy, turn video off, or switch to mobile data.");
+  if(level)return say(level,'unknown','Your connection is '+word,'Move closer to the router. If it stays '+word+' right beside it, the internet line is the problem.');
+  return say(0,'ok','Your connection is good','Fine for browsing, streaming and calls. If one app or site still struggles, the problem is probably on its side.')}
+function beep(bad){if(navigator.vibrate)navigator.vibrate(bad?[200,100,200]:80);if(!audio)return;
+  [0,.22].forEach((d,k)=>{const o=audio.createOscillator(),g=audio.createGain();o.frequency.value=bad?(k?440:660):(k?880:660);g.gain.value=.25;o.connect(g).connect(audio.destination);o.start(audio.currentTime+d);o.stop(audio.currentTime+d+.18)})}
+let audio=null,lock=null;
+function track(v,now){ // same rules as the Mac version: ignore blips, one alert per drop, one on recovery
+  const key=[v.level,v.cause];if(v.cause==='start')return;
+  if(key+''===B.cur+''){B.pend=null;return}
+  if(key+''!==B.pend+''){B.pend=key;B.since=now}
+  if(now-B.since<(key[0]>B.cur[0]?2:10))return;
+  B.cur=key;B.pend=null;B.events.unshift({t:now,level:v.level,title:v.title,action:v.action});B.events.length=Math.min(B.events.length,100);
+  if(v.level===2&&!B.alerted){B.alerted=true;if(B.alerts)beep(true)}else if(!v.level&&B.alerted){B.alerted=false;if(B.alerts)beep(false)}}
+let lastAt=0;
+// Two services at once, faster reply wins: a real problem slows both, one slow service doesn't raise a false alarm.
+const NET=['https://cp.cloudflare.com/generate_204','https://www.gstatic.com/generate_204'];
+const internet=async()=>{const g=(await Promise.all(NET.map(u=>probe(u)))).filter(x=>x!=null);return g.length?Math.min(...g):null};
+async function browserState(){
+  const[i,r]=await Promise.all([internet(),LAN?probe('/ping'):null]);
+  const now=Date.now()/1000;if(now-lastAt>8){B.samples=[];lastAt=now;return browserState()} // just opened or was paused: the first check includes connection setup, so drop it
+  lastAt=now;
+  if(r!=null)B.seen=true;
+  B.samples.push({t:Math.round(now),i,r,test:B.testing});if(B.samples.length>300)B.samples.shift();
+  const w=B.samples.slice(-20),v=assess(w);if(!w.some(x=>x.test))track(v,now);
+  const c=navigator.connection,type=c&&c.type&&{wifi:'Wi‑Fi',cellular:'Mobile data',ethernet:'Cable'}[c.type];
+  return{mode:'browser',v,series:B.samples,routerKnown:B.seen,events:B.events,alerts:B.alerts,testing:B.testing,test:B.test,type,
+    tips:[...(v.level?[v.action]:[]),...(type==='Mobile data'?["You're on mobile data, so this is measuring your mobile signal, not Wi‑Fi."]:[]),
+      'Walk around with this page open. The spot with the lowest, steadiest delay is the best place to sit.',
+      'Busy on another device? Put this device beside it on the same Wi‑Fi and leave this page showing.',
+      'If your router has a 5 GHz network, use it when you are nearby. Use 2.4 GHz only when you are far away.',
+      APPLE?'To keep it handy: tap Share, then Add to Home Screen.':'To keep it handy: open the browser menu, then Add to Home screen.'],
+    security:[{level:'info',title:"Browsers can't read Wi‑Fi security",detail:APPLE?'Open Settings, Wi‑Fi, and tap the network. “Weak Security” or “Unsecured Network” under its name means it is risky.':'Open Settings, Wi‑Fi, and tap the network. Security should say WPA2 or WPA3. “Open” or “WEP” is risky.'},
+      {level:'info',title:'On public Wi‑Fi',detail:'Avoid banking and passwords, or use a VPN or mobile data.'},
+      {level:'info',title:'On your own router',detail:'Change the default admin password, install updates and turn WPS off.'}]}}
+async function browserTest(){B.testing=true;B.test=null;
+  // Small transfers hide in network buffers and read too fast, so grow until one takes over 1.5 seconds.
+  const speed=async send=>{let mbps;for(const n of[1e6,5e6,2e7]){const t=performance.now(),r=await send(n);if(!r.ok)throw 0;await r.arrayBuffer();
+    const ms=performance.now()-t;mbps=n*8/ms/1000;if(ms>1500)break}return +mbps.toFixed(1)};
+  const opt=()=>({cache:'no-store',signal:AbortSignal.timeout(30000)});
+  try{const down=await speed(n=>fetch('https://speed.cloudflare.com/__down?bytes='+n,opt())),up=await speed(n=>fetch('https://speed.cloudflare.com/__up',{...opt(),method:'POST',body:new Uint8Array(n)}));
+    B.test={down,up,t:Date.now()/1000}}
+  catch{B.test={error:"The speed test couldn't finish. Check the connection and try again."}}
+  B.testing=false}
+
+/* ---------- Drawing the page ---------- */
+const post=p=>fetch('/api/'+p,{method:'POST',headers:{'X-Wifi-Check':'1'}}).then(r=>{if(!r.ok)throw 0});
+function fill(node,items){const sig=JSON.stringify(items.map(x=>x.sig));if(node.dataset.sig===sig)return;node.dataset.sig=sig;node.replaceChildren(...items.map(x=>x.make()))}
+const TAG={ok:'Good',warn:'Check',bad:'Risk',info:'Info'};
+const item=(level,label,title,detail)=>({sig:[level,label,title,detail],make(){const li=el('li'),b=el('b');b.append(el('span',label,'tag t-'+level),title);li.append(b,el('p',detail));return li}});
+function link(node,known,level,st,name){node.className='link'+(known?' l'+level:'');const[a,,b]=node.children;
+  a.textContent=name;b.textContent=!known?'checking':st.ms==null?'no reply':st.ms+' ms'+(st.loss?', '+st.loss+'% lost':'')}
+function num(label,val,unit,note,ok,poor){const d=el('div'),s=el('strong',val==null?'–':val),p=el('p');if(val!=null)s.append(el('small',' '+unit));
+  if(ok!=null&&val!=null){const k=val<ok?0:val<poor?1:2;p.append(el('span',['Good','OK','Poor'][k],'tag t-'+['ok','warn','bad'][k]))}p.append(note);d.append(el('span',label),s,p);return d}
+function draw(s){last=s;const v=s.v,started=v.cause!=='start',mac=s.mode==='mac';
+  $('hero').className=started?'l'+v.level:'';
+  if($('title').textContent!==v.title)$('title').textContent=v.title;if($('action').textContent!==v.action)$('action').textContent=v.action;
+  document.title=(started?['✓ Good','! Shaky','✕ Bad'][v.level]+' · ':'')+'Wifi Check';
+  $('me').textContent=mac?'This Mac':DEVICE;
+  const cable=mac&&!s.wifi&&v.level===0;
+  $('router').hidden=$('l1').hidden=!(mac||s.routerKnown);$('router').textContent=mac?'Router':'Your Mac';
+  link($('l1'),started&&s.routerKnown,v.router_level,v.router,cable?'Cable':'Wi‑Fi');
+  if(mac&&started&&!s.routerKnown)$('l1').children[2].textContent='not visible';
+  // If the Wi-Fi leg is broken, the internet leg can't be judged.
+  link($('l2'),started&&!(v.cause==='wifi'&&v.router.ms==null&&v.router.loss!=null),v.cause==='wifi'?0:v.net_level,v.net,'Internet');
+  if(v.cause==='wifi'){$('l2').className='link';$('l2').children[2].textContent=v.net.ms==null?'unknown':v.net.ms+' ms in total'}
+  $('nums').replaceChildren(num('Delay (ping)',v.net.ms,'ms','Time for a reply to come back',80,150),
+    num('Jitter',v.net.jitter,'ms','How much the delay jumps around',30,60),num(mac?'Lost packets':'Failed checks',v.net.loss,'%','Pieces that never arrived. 0 is ideal',1,10),
+    ...(mac?[num('Downloading now',s.down==null?null:s.down.toFixed(1),'Mbps','What this Mac is using, not your limit'),num('Uploading now',s.up==null?null:s.up.toFixed(1),'Mbps','What this Mac is sending')]:[]));
+  fill($('uses'),USES.map(([name,lim])=>{const w=s.series.slice(-20).map(x=>x.i),off=w.length>3&&w.slice(-4).every(x=>x==null);
+    const k=!started?3:off||(v.cause==='dns'&&lim!==CALL)?2:health(stats(w,lim.late),lim),word=['Good','May stutter','Poor','Checking'][k];
+    return{sig:[name,k],make(){const d=el('div');d.append(el('b',name),el('span',word,'tag t-'+['ok','warn','bad','info'][k]));return d}}}));
+  $('alerts').setAttribute('aria-pressed',s.alerts);$('alerts').textContent=s.alerts?'Alerts on':'Turn on alerts';
+  $('lgR').hidden=!s.routerKnown;$('lgRt').textContent=mac?'Router (Wi‑Fi only)':'Your Mac (Wi‑Fi only)';
+  chart(s.series);if($('tbl').open)table(s.series);
+  fill($('tips'),s.tips.map(t=>({sig:t,make:()=>el('li',t)})));
+  fill($('security'),s.security.length?s.security.map(x=>item(x.level,TAG[x.level],x.title,x.detail)):[{sig:0,make:()=>el('li','Checking…')}]);
+  fill($('events'),s.events.length?s.events.map(e=>item(['ok','warn','bad'][e.level],clock(e.t),e.title,e.action)):[{sig:0,make:()=>el('li','No changes since you opened this. Drops and recoveries will be listed here with the time.','soft')}]);
+  $('run').disabled=s.testing;$('run').textContent=s.testing?'Testing, about 20 seconds':'Run speed test';
+  const r=$('result');if(s.test&&s.test.error)r.textContent=s.test.error;
+  else if(s.test)r.replaceChildren(el('strong',s.test.down+' Mbps'),' down   ',el('strong',s.test.up+' Mbps'),' up, at '+clock(s.test.t));
+  else r.textContent='A video call needs about 4 Mbps each way.';
+  $('testNote').textContent=(mac?'Uses roughly 100 MB or more':'Uses up to about 50 MB')+". Don't run it during something important, because it fills the connection.";
+  wifi(s);
+  if(mac){$('phoneCard').hidden=false;$('phone').textContent=s.phoneOn?'Stop sharing':'Show me the address';const p=$('phoneText');
+    if(s.phoneOn&&s.phone){if(p.dataset.u!==s.phone){p.dataset.u=s.phone;p.replaceChildren('On an iPhone, iPad or Android phone on this Wi‑Fi, open:',el('br'),el('span',s.phone,'url'),el('br'),'It works while this Mac is awake. The phone gets only this page, none of your Mac’s details.')}}
+    else{p.dataset.u='';p.textContent=s.phoneOn?'This Mac has no network address right now.':'Open this same tester on an iPhone, iPad or Android phone on your Wi‑Fi.'}}
+  floatDraw(s)}
+function wifi(s){const w=s.wifi,box=$('wifi');
+  if(!w){const t=s.mode==='mac'?'No Wi‑Fi connection found. If you use a cable, everything else on this page still works.':'Connection type: '+(s.type||'not shared by this browser')+'. Phone browsers hide the signal strength, network name and channel. The Mac version shows them.';
+    if(box.textContent!==t)box.textContent=t;return}
+  const pct=Math.max(5,Math.min(100,2*(w.rssi+100))),word=w.rssi>=-55?'Excellent':w.rssi>=-65?'Good':w.rssi>=-74?'Fair':'Weak';
+  const m=el('div');m.id='meter';const f=el('i');f.style.width=pct+'%';m.append(f);
+  const t=el('table');[['Network',w.band+', channel '+w.channel+(w.width?', '+w.width+' MHz wide':'')],['Type',w.standard],['Link speed',Math.round(w.rate)+' Mbps to the router'],
+    ['Radio noise',w.noise+' dBm'],['Encryption',w.security],['Router address',s.router||'–'],['Website name lookup',s.dns_ms==null?'no reply':s.dns_ms+' ms'],['VPN',s.vpn?'On':'Off']]
+    .forEach(([a,b])=>{const r=el('tr'),h=el('th',a);h.scope='row';r.append(h,el('td',b));t.append(r)});
+  const head=el('p');head.append(el('b','Signal: '+word),' ('+w.rssi+' dBm)');box.replaceChildren(head,m,t)}
+
+const NS='http://www.w3.org/2000/svg',svgEl=(n,a,t)=>{const e=document.createElementNS(NS,n);for(const k in a)e.setAttribute(k,a[k]);if(t!=null)e.textContent=t;return e};
+let geo=null,hover=null;
+function chart(d){const svg=$('plot').firstElementChild,W=svg.clientWidth||600,H=220,L=40,R=8,T=10,Bt=26;svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
+  const all=d.flatMap(x=>[x.i,x.r]).filter(x=>x!=null).sort((a,b)=>a-b),p=all[Math.floor(all.length*.98)]||0,max=[50,100,200,400,800,1600,3200].find(m=>m>=p*1.1)||3200;
+  const end=d.length?d[d.length-1].t:Date.now()/1000,X=t=>L+(W-L-R)*(1-(end-t)/300),Y=v=>T+(H-T-Bt)*(1-Math.min(v,max)/max),out=[];
+  for(const k of[0,.5,1])out.push(svgEl('line',{x1:L,x2:W-R,y1:Y(max*k),y2:Y(max*k),stroke:'var(--line)'}),svgEl('text',{x:L-6,y:Y(max*k)+4,'text-anchor':'end'},max*k));
+  out.push(svgEl('text',{x:L,y:H-6},'5 min ago'),svgEl('text',{x:W-R,y:H-6,'text-anchor':'end'},'now'),svgEl('text',{x:L+4,y:T+12},'ms'));
+  for(const[k,c]of[['r','--s2'],['i','--s1']]){let path='',pen=false;d.forEach((x,n)=>{if(x[k]==null){pen=false;return}if(n&&x.t-d[n-1].t>5)pen=false;path+=(pen?'L':'M')+X(x.t).toFixed(1)+' '+Y(x[k]).toFixed(1);pen=true});
+    if(path)out.push(svgEl('path',{d:path,fill:'none',stroke:`var(${c})`,'stroke-width':2,'stroke-linejoin':'round','stroke-linecap':'round'}))}
+  d.forEach(x=>{if(x.i==null)out.push(svgEl('line',{x1:X(x.t),x2:X(x.t),y1:H-Bt-12,y2:H-Bt,stroke:'var(--bad)','stroke-width':3}))});
+  geo={d,X,W};if(hover!=null&&d.length){const x=nearest(hover);out.push(svgEl('line',{x1:X(x.t),x2:X(x.t),y1:T,y2:H-Bt,stroke:'var(--soft)'}));tip(x,X(x.t),W)}
+  svg.replaceChildren(...out)}
+const nearest=px=>geo.d.reduce((a,b)=>Math.abs(geo.X(b.t)-px)<Math.abs(geo.X(a.t)-px)?b:a);
+function tip(x,at,W){const t=$('tip'),row=(c,v,n)=>{const p=el('div'),k=el('i');k.style.cssText=`display:inline-block;width:12px;height:3px;background:var(${c});vertical-align:middle;margin-right:6px`;p.append(k,el('b',v==null?'no reply':Math.round(v)+' ms'),' '+n);return p};
+  t.replaceChildren(el('div',clock(x.t)),row('--s1',x.i,'Internet'),...(last.routerKnown?[row('--s2',x.r,last.mode==='mac'?'Router':'Your Mac')]:[]),...(x.s?[el('div','Signal '+x.s+' dBm')]:[]));
+  t.hidden=false;t.style.left=Math.max(0,Math.min(at+10,W-t.offsetWidth))+'px';if(at+10+t.offsetWidth>W)t.style.left=Math.max(0,at-10-t.offsetWidth)+'px'}
+$('plot').onpointermove=$('plot').onpointerdown=e=>{if(!geo||!geo.d.length)return;hover=e.clientX-$('plot').getBoundingClientRect().left;chart(geo.d)};
+$('plot').onpointerleave=()=>{hover=null;$('tip').hidden=true;if(geo)chart(geo.d)};
+function table(d){const f=v=>v==null?'no reply':Math.round(v)+' ms',h=el('tr');['Time','Internet',...(last.routerKnown?[last.mode==='mac'?'Router':'Your Mac']:[])].forEach(x=>{const c=el('th',x);c.scope='col';h.append(c)});
+  $('tbl').querySelector('table').replaceChildren(h,...[...d].reverse().map(x=>{const r=el('tr');r.append(el('td',clock(x.t)),el('td',f(x.i)));if(last.routerKnown)r.append(el('td',f(x.r)));return r}))}
+$('tbl').ontoggle=()=>{if($('tbl').open&&last)table(last.series)};
+
+/* ---------- Small always-on-top window (Chrome and Edge on a computer) ---------- */
+let pip=null;
+$('float').hidden=!('documentPictureInPicture'in window);
+$('float').onclick=async()=>{if(pip){pip.close();return}
+  pip=await documentPictureInPicture.requestWindow({width:340,height:130});
+  pip.document.head.append(document.querySelector('style').cloneNode(true));pip.document.body.innerHTML='<div id="hero" style="border-radius:0;min-height:100vh;padding:14px 16px"><b id="pt" style="font-size:19px;line-height:1.2;display:block"></b><span id="pa" style="font-size:14px"></span></div>';
+  pip.addEventListener('pagehide',()=>{pip=null;$('float').textContent='Floating window'});$('float').textContent='Close floating window';
+  pip.setInterval(tick,1000);if(last)floatDraw(last)};
+function floatDraw(s){if(!pip)return;const q=x=>pip.document.getElementById(x),v=s.v;if(!q('hero'))return;q('hero').className=v.cause==='start'?'':'l'+v.level;q('pt').textContent=v.title;
+  q('pa').textContent=v.level?v.action:(v.net.ms==null?'–':v.net.ms+' ms')+(s.wifi?', signal '+s.wifi.rssi+' dBm':'')}
+
+/* ---------- Buttons ---------- */
+$('run').onclick=async()=>{$('run').disabled=true;if(MAC)await post('test').catch(()=>{});else browserTest()};
+$('phone').onclick=()=>post('phone').then(tick).catch(()=>{$('phoneText').textContent="Couldn't start sharing. Close and reopen Wifi Check, then try again."});
+async function keepAwake(){try{if(B.alerts&&navigator.wakeLock&&document.visibilityState==='visible')lock=await navigator.wakeLock.request('screen')}catch{}}
+$('alerts').onclick=async()=>{if(MAC)return post('alerts').then(tick).catch(()=>{});
+  B.alerts=!B.alerts;if(B.alerts){audio=audio||new(window.AudioContext||webkitAudioContext)();audio.resume();beep(false);keepAwake()}else if(lock){lock.release();lock=null}
+  if(last)draw({...last,alerts:B.alerts})};
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(audio)audio.resume();keepAwake();tick()}});
+
+/* ---------- Heartbeat ---------- */
+let busy=false,began=0,misses=0;
+async function tick(){if(busy||Date.now()-began<900)return;busy=true;began=Date.now();
+  try{draw(MAC?await(await fetch('/api/state',{signal:AbortSignal.timeout(4000)})).json():await browserState());misses=0}
+  catch(e){console.warn(e);if(MAC&&++misses>2){const v={level:2,cause:'stopped',title:'Wifi Check has stopped',action:'Double-click “Start Wifi Check” in its folder to start it again.'};
+    $('hero').className='';$('title').textContent=v.title;$('action').textContent=v.action;document.title='Stopped · Wifi Check';if(pip&&last)floatDraw({...last,v:{...last.v,...v}})}}
+  busy=false}
+setInterval(tick,1000);tick();
+if(location.protocol==='https:'&&navigator.serviceWorker)navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>
